@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b3326">
+<meta name="description" content="Houd de scores bij van duizenden, hartenjagen, toepen, miezelen en kwajongen.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kaartscore">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Kaartscore</title>
+<style>
+:root{
+  --felt:#0f3d2e; --felt2:#155240; --bar:#0b3326; --card:#fffdf8; --ink:#1d2421; --muted:#6b756f;
+  --line:#e4e0d6; --soft:#f6f3ec; --accent:#c8962e; --accent2:#a87a1c; --red:#c0392b; --red2:#a93226;
+  --green:#1e8449; --blue:#2e6da4; --shadow:0 4px 14px rgba(0,0,0,.18); --r:16px;
+  --st:env(safe-area-inset-top,0px); --sb:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);
+  background:radial-gradient(circle at 50% 0,var(--felt2),var(--felt) 70%) fixed;min-height:100vh;min-height:100dvh;
+  overscroll-behavior-y:none}
+button{font:inherit;cursor:pointer;touch-action:manipulation;color:inherit}
+/* app bar */
+.appbar{position:sticky;top:0;z-index:30;background:var(--bar);color:#fff;padding:calc(var(--st) + 6px) 8px 6px;
+  display:flex;align-items:center;gap:6px;min-height:56px;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+.appbar .ttl{flex:1;font-weight:800;font-size:1.1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:6px}
+.appbar .ttl small{display:block;font-weight:500;font-size:.75rem;color:#a9c9bb}
+.abtn{background:transparent;border:0;color:#fff;min-width:44px;height:44px;border-radius:12px;font-size:1.4rem;display:grid;place-items:center}
+.abtn:active{background:rgba(255,255,255,.12)}
+.abtn.txt{font-size:.95rem;font-weight:700;padding:0 14px;background:rgba(255,255,255,.12)}
+.abtn.stop{background:var(--red);font-size:.95rem;font-weight:800;padding:0 16px}
+.abtn.go{background:var(--accent);font-size:.95rem;font-weight:800;padding:0 16px}
+main{max-width:720px;margin:0 auto;padding:12px 12px calc(24px + var(--sb))}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:14px;margin-bottom:12px}
+h2{margin:0 0 10px;font-size:1.05rem}
+h2 small,h3 small{font-weight:400;color:var(--muted);font-size:.8rem}
+h3{margin:0 0 8px;font-size:.95rem}
+.hint{color:var(--muted);font-size:.85rem;margin:8px 0 0;line-height:1.45}
+.mini{font-size:.75rem;color:var(--muted);font-weight:400}
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);padding:11px 14px;border-radius:12px;font-weight:700;min-height:44px}
+.btn:active{background:var(--soft)}
+.btn:disabled{opacity:.45}
+.primary{background:var(--accent);border-color:var(--accent2);color:#fff}
+.primary:active{background:var(--accent2)}
+.danger{background:var(--red);border-color:var(--red2);color:#fff}
+.danger:active{background:var(--red2)}
+.ghost-danger{color:var(--red);border-color:#f0c8c3}
+.wide{width:100%}
+.big{width:100%;padding:16px;font-size:1.08rem}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>.btn{flex:1}
+input,select{font:inherit;font-size:16px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);width:100%}
+input:focus,select:focus{outline:2px solid var(--accent);border-color:var(--accent)}
+label.f{display:block;font-size:.85rem;font-weight:700;color:var(--muted);margin:10px 0 4px}
+.addrow{display:flex;gap:8px}.addrow input{flex:1}
+.red-suit{color:#c0392b}
+.empty{color:var(--muted);text-align:center;padding:24px 10px}
+/* home */
+.hero{color:#fff;text-align:center;padding:18px 0 14px}
+.hero .suits{font-size:2rem;letter-spacing:6px}
+.hero .suits .r{color:#e74c3c}
+.hero h1{margin:4px 0 2px;font-size:1.9rem;letter-spacing:.5px}
+.hero p{margin:0;color:#a9c9bb;font-size:.9rem}
+.resume{background:linear-gradient(135deg,#1e8449,#145a32);color:#fff;border-radius:var(--r);padding:14px;margin-bottom:12px;
+  display:flex;align-items:center;gap:12px;box-shadow:var(--shadow);border:0;width:100%;text-align:left}
+.resume .ic{font-size:2rem;width:50px;height:50px;border-radius:12px;background:rgba(255,255,255,.92);color:var(--ink);display:grid;place-items:center;flex-shrink:0}
+.resume b{display:block;font-size:1.05rem}
+.resume span{font-size:.82rem;color:#d4efe0}
+.resume .go{margin-left:auto;background:#fff;color:var(--green);font-weight:800;border-radius:10px;padding:10px 14px;white-space:nowrap}
+.resume.paused{background:linear-gradient(135deg,#b9770e,#8a5a0b)}
+.resume.paused .go{color:#8a5a0b}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.tile{background:var(--card);border:0;border-radius:var(--r);box-shadow:var(--shadow);padding:18px 12px;text-align:center;
+  display:flex;flex-direction:column;align-items:center;gap:6px;min-height:130px;justify-content:center}
+.tile:active{transform:scale(.97)}
+.tile .ti{font-size:2.3rem;line-height:1}
+.tile b{font-size:1.02rem}
+.tile small{color:var(--muted);font-size:.78rem}
+.tile.main{grid-column:1/-1;background:linear-gradient(135deg,#f3d27a,var(--accent));min-height:110px;flex-direction:row;gap:14px}
+.tile.main .ti{font-size:2.6rem}
+.tile.main b{font-size:1.25rem;color:#3b2a05}
+.tile.main small{color:#5b4210}
+.tile.main div{text-align:left}
+.homefoot{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.homefoot .row .btn{background:rgba(255,255,255,.1);color:#e7f1ec;border-color:rgba(255,255,255,.2);font-weight:600}
+.reset{background:var(--red);border:1px solid var(--red2);color:#fff}
+.install{background:#fff;color:var(--felt);border:0}
+/* new game */
+.glist{display:flex;flex-direction:column;gap:10px}
+.gitem{display:flex;align-items:center;gap:14px;background:var(--card);border:0;border-radius:var(--r);box-shadow:var(--shadow);padding:14px;text-align:left;width:100%}
+.gitem:active{transform:scale(.98)}
+.gitem .gi{font-size:2.2rem;width:58px;height:58px;border-radius:14px;background:var(--soft);display:grid;place-items:center;flex-shrink:0}
+.gitem b{display:block;font-size:1.08rem}
+.gitem small{color:var(--muted);font-size:.82rem}
+.gitem .chev{margin-left:auto;color:var(--muted);font-size:1.4rem}
+.rule{background:var(--soft);border-radius:10px;padding:9px 12px;font-size:.85rem;margin-top:10px;line-height:1.4}
+details{margin-top:10px}
+summary{cursor:pointer;font-weight:700;color:var(--blue);padding:6px 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{border:2px solid var(--line);background:#fff;border-radius:999px;padding:9px 14px;font-weight:700;display:flex;align-items:center;gap:6px;min-height:44px}
+.chip.sel{border-color:var(--green);background:#e9f7ef}
+.chip .n{background:var(--green);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-grid;place-items:center;font-size:.78rem}
+.order{list-style:none;padding:0;margin:12px 0 0}
+.order li{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:12px;margin-bottom:6px;background:#fff}
+.order li .n{background:var(--felt);color:#fff;border-radius:50%;width:28px;height:28px;display:grid;place-items:center;font-weight:800;font-size:.85rem;flex-shrink:0}
+.order li b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ib{border:1px solid var(--line);background:#fff;border-radius:10px;width:40px;height:40px;display:grid;place-items:center;font-size:1rem;flex-shrink:0}
+.ib:disabled{opacity:.3}
+.stickybottom{position:sticky;bottom:0;padding:10px 0 calc(6px + var(--sb));background:linear-gradient(transparent,var(--felt) 30%);z-index:5}
+/* board */
+.binfo{color:#d4efe0;font-size:.82rem;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin:0 2px 10px}
+.binfo b{color:#fff}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.72rem;font-weight:800;white-space:nowrap}
+.b-active{background:#d4f3e1;color:var(--green)}
+.b-paused{background:#fff2d6;color:#9a6b00}
+.b-finished{background:#e5eef8;color:var(--blue)}
+.winner{background:linear-gradient(135deg,#f9e29c,#c8962e);color:#3b2a05;border-radius:var(--r);padding:18px;text-align:center;margin-bottom:12px;box-shadow:var(--shadow)}
+.winner .t{font-size:1.45rem;font-weight:900}
+.pausedbox{background:#fff2d6;border-radius:var(--r);padding:16px;text-align:center;margin-bottom:12px;box-shadow:var(--shadow)}
+.scorewrap{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);overflow:auto;max-height:44vh;max-height:44dvh;margin-bottom:12px;-webkit-overflow-scrolling:touch}
+.scorewrap.full{max-height:none}
+table{border-collapse:separate;border-spacing:0;width:100%}
+th,td{padding:7px 8px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
+thead{position:sticky;top:0;z-index:3}
+thead tr.names th{background:var(--felt);color:#fff;font-size:.85rem;font-weight:700}
+thead tr.names th .num{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.2);font-size:.68rem;margin-right:3px}
+thead tr.names th.lead{background:#1d6b50}
+thead tr.names th.out{opacity:.55;text-decoration:line-through}
+thead tr.tot td{background:#f1ede3;font-weight:900;font-size:1.15rem;border-bottom:2px solid #d9d2c1}
+thead tr.tot td small{display:block;font-size:.66rem;color:var(--muted);font-weight:700}
+th:first-child,td:first-child{position:sticky;left:0;z-index:1;text-align:left;font-weight:700;color:var(--muted);font-size:.8rem;width:1%}
+thead tr.names th:first-child{background:var(--felt);color:#a9c9bb}
+thead tr.tot td:first-child{background:#f1ede3;color:var(--ink);font-size:.8rem}
+tbody td{background:#fff}
+tbody tr:nth-child(even) td{background:#faf8f3}
+tbody tr.click{cursor:pointer}
+tbody tr.editing td{background:#fdf0cc!important}
+td .rt{display:block;font-size:.66rem;color:var(--muted)}
+.neg{color:var(--red)}
+.bar{height:4px;background:#e0dbcf;border-radius:3px;margin-top:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.bar.low i{background:var(--red)}
+/* input + keypad */
+.entry{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:12px;margin-bottom:12px}
+.entry h3{display:flex;justify-content:space-between;align-items:center}
+.plist2{display:flex;flex-direction:column;gap:6px}
+.prow{display:flex;align-items:center;gap:8px;border:2px solid var(--line);background:#fff;border-radius:12px;padding:6px 8px 6px 12px;width:100%;text-align:left;min-height:50px}
+.prow.sel{border-color:var(--accent);background:#fdf6e6;box-shadow:0 0 0 3px rgba(200,150,46,.2)}
+.prow:disabled{opacity:.45}
+.prow .pn{flex:1;font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prow .pn small{display:block;font-weight:500;color:var(--muted);font-size:.72rem}
+.prow .pv{min-width:86px;text-align:right;font-size:1.35rem;font-weight:900;padding:6px 10px;border-radius:8px;background:var(--soft);font-variant-numeric:tabular-nums}
+.prow .pv.empty{color:#b8b2a4}
+.prow.sel .pv{background:#fff;outline:2px solid var(--accent)}
+.prow.sel .pv::after{content:'';display:inline-block;width:2px;height:1.1em;background:var(--accent);margin-left:2px;vertical-align:-2px;animation:blink 1s step-end infinite}
+@keyframes blink{50%{opacity:0}}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.key{height:56px;border:0;border-radius:12px;background:var(--soft);font-size:1.5rem;font-weight:800;box-shadow:0 2px 0 #ddd6c6}
+.key:active{background:#e8e2d4;transform:translateY(1px);box-shadow:none}
+.key.fn{background:#e9eef0;font-size:1.25rem}
+.kact{display:grid;grid-template-columns:1fr 1.6fr;gap:8px;margin-top:8px}
+.kact .btn{height:54px;font-size:1rem}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center;font-size:.82rem;color:var(--muted)}
+.quick .btn{min-height:38px;padding:6px 12px;font-size:.88rem}
+.sum{font-size:.82rem;margin-top:8px;font-weight:700}
+.sum.ok{color:var(--green)}.sum.warn{color:#b9770e}
+/* history */
+.hitem{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:14px;margin-bottom:10px;background:#fff;width:100%;text-align:left}
+.hitem .ic{font-size:1.7rem;width:44px;height:44px;border-radius:10px;background:var(--soft);display:grid;place-items:center;flex-shrink:0}
+.hitem .body{flex:1;min-width:0}
+.hitem .ttl2{font-weight:800;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.hitem .meta{color:var(--muted);font-size:.8rem;margin-top:3px;line-height:1.45}
+.hitem .pl{font-size:.83rem;margin-top:4px}
+.hitem .btns{display:flex;gap:6px;margin-top:8px}
+.hitem .btns .btn{flex:1;min-height:40px;padding:8px}
+.filters{display:flex;gap:8px;margin-bottom:12px}
+.filters select{flex:1;padding:10px}
+/* stats */
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.kpi{background:var(--soft);border-radius:12px;padding:10px 12px}
+.kpi b{display:block;font-size:1.35rem}
+.kpi span{font-size:.78rem;color:var(--muted)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+.stbl td,.stbl th{text-align:right;font-size:.85rem}
+.stbl th{background:var(--felt);color:#fff;font-size:.75rem}
+.stbl td:first-child,.stbl th:first-child{text-align:left;color:var(--ink);background:inherit}
+.stbl th:first-child{background:var(--felt);color:#fff}
+.plist{list-style:none;margin:12px 0 0;padding:0}
+.plist li{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}
+.plist li b{flex:1;min-width:0}
+.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;flex-shrink:0}
+/* modal & toast */
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:50}
+#modal.show{display:flex}
+.mbox{background:var(--card);border-radius:20px 20px 0 0;padding:20px 16px calc(16px + var(--sb));max-width:520px;width:100%;box-shadow:var(--shadow);animation:up .2s ease-out}
+@media(min-width:600px){#modal{align-items:center}.mbox{border-radius:20px}}
+@keyframes up{from{transform:translateY(40px);opacity:.5}}
+.mbox h3{font-size:1.15rem}
+.mbox p{color:var(--muted);line-height:1.45;margin:6px 0 0}
+.mbtns{display:flex;gap:8px;margin-top:16px}
+.mbtns .btn{flex:1}
+.mlist{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+.mlist .btn{text-align:left;padding:14px}
+#toast{position:fixed;left:50%;bottom:calc(24px + var(--sb));transform:translateX(-50%) translateY(150px);background:#222;color:#fff;
+  padding:12px 18px;border-radius:12px;z-index:60;transition:.3s;font-weight:600;max-width:90vw;text-align:center}
+#toast.show{transform:translateX(-50%) translateY(0)}
+.confetti{position:fixed;top:-40px;z-index:70;pointer-events:none;font-size:24px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+</style>
+</head>
+<body>
+<div class="appbar" id="appbar"></div>
+<main id="app"></main>
+<input type="file" id="imp" accept="application/json,.json" style="display:none" onchange="importData(this)">
+<div id="modal"></div>
+<div id="toast"></div>
+
+<script>
+/* ================= Config ================= */
+const GAMES = {
+  duizenden:  {label:'Duizenden', sub:'zwarte dammen', icon:'♠', mode:'target_high', target:1000,
+    short:'Eerste tot 1000 wint',
+    hint:'Noteer per ronde de punten van elke speler (min-punten mogen). Wie als eerste 1000 punten haalt, wint.'},
+  hartenjagen:{label:'Hartenjagen', icon:'♥', red:true, mode:'target_low', target:100, moon:true, roundSum:26,
+    short:'Laagste score wint',
+    hint:'Strafpunten: elke harten = 1, schoppenvrouw = 13 (samen 26 per ronde). Bereikt iemand 100, dan stopt het spel en wint de laagste score.'},
+  toepen:     {label:'Toepen', icon:'♣', mode:'elimination', target:10, quick:[1,2,3,4,5],
+    short:'Laatste die overblijft wint',
+    hint:'Noteer de strafpunten (verliezer krijgt 1 + het aantal keer getoept). Wie de grens bereikt ligt eruit; de laatste speler die over is wint.'},
+  miezelen:   {label:'Miezelen', icon:'♦', red:true, mode:'target_low', target:50,
+    short:'Laagste score wint',
+    hint:'Strafpunten per ronde; het spel stopt als iemand 50 bereikt en de laagste score wint.'},
+  kwajongen:  {label:'Kwajongen', sub:'troeven', icon:'♛', mode:'target_high', target:100,
+    short:'Eerste tot 100 wint',
+    hint:'Punten per ronde; wie als eerste 100 haalt, wint.'},
+};
+const MODES = {
+  target_high:'Eerste die de doelscore haalt (hoogste wint)',
+  target_low:'Stop bij grens (laagste score wint)',
+  elimination:'Afvallen bij grens (laatste die over is wint)',
+  rounds_high:'Vast aantal rondes (hoogste wint)',
+  rounds_low:'Vast aantal rondes (laagste wint)',
+};
+const COLORS=['#c0392b','#2e6da4','#1e8449','#8e44ad','#d35400','#16a085','#7f8c8d','#b9770e','#2c3e50','#c2185b'];
+
+/* ================= State ================= */
+const LS='kaartscore.v1';
+let S=load();
+let view='home';
+let ui={newStep:'type',newType:'duizenden',newName:'',selected:[],settings:null,showSettings:false,
+        draft:{},sel:null,editIdx:null,boardId:null,boardFrom:'home',histType:'all',histStatus:'all',statsType:'all'};
+
+function fresh(){return {players:[],games:[],activeId:null}}
+function load(){try{const d=JSON.parse(localStorage.getItem(LS));if(d&&Array.isArray(d.players)&&Array.isArray(d.games))return d}catch(e){}return fresh()}
+let storageWarned=false;
+function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){if(!storageWarned){storageWarned=true;setTimeout(()=>toast('Let op: opslaan lukt niet in deze browser(modus) — maak een back-up'),300)}}}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const gameById=id=>S.games.find(g=>g.id===id);
+const active=()=>gameById(S.activeId);
+const curGame=()=>gameById(ui.boardId);
+const player=id=>S.players.find(p=>p.id===id);
+const pname=(g,id)=>player(id)?.name ?? g?.playerNames?.[id] ?? '?';
+const glabel=t=>GAMES[t].label+(GAMES[t].sub?` (${GAMES[t].sub})`:'');
+const gicon=t=>`<span class="${GAMES[t].red?'red-suit':''}">${GAMES[t].icon}</span>`;
+const color=id=>{const i=S.players.findIndex(p=>p.id===id);return COLORS[(i<0?id.length:i)%COLORS.length]};
+const gtitle=g=>g.name||glabel(g.type);
+
+function fmtDate(ts){return new Date(ts).toLocaleString('nl-NL',{weekday:'short',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}
+function fmtDur(ms){const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),sec=s%60;
+  return h?`${h}u ${String(m).padStart(2,'0')}m`:`${m}m ${String(sec).padStart(2,'0')}s`}
+function playMs(g){return g.playMs+(g.resumedAt?Date.now()-g.resumedAt:0)}
+function flush(g){if(g.resumedAt){g.playMs+=Date.now()-g.resumedAt;g.resumedAt=null}}
+
+/* ================= Game logic ================= */
+function totals(g){const t={};g.playerIds.forEach(id=>t[id]=0);
+  g.rounds.forEach(r=>g.playerIds.forEach(id=>t[id]+=(r.scores[id]||0)));return t}
+const dirOf=m=>(m==='target_high'||m==='rounds_high')?'high':'low';
+function isOutFn(g,t){return id=>g.settings.mode==='elimination'&&t[id]>=g.settings.target}
+function bestOf(ids,t,dir){if(!ids.length)return[];const v=dir==='high'?Math.max(...ids.map(i=>t[i])):Math.min(...ids.map(i=>t[i]));return ids.filter(i=>t[i]===v)}
+function evaluate(g){
+  if(!g.rounds.length)return null;
+  const t=totals(g),ids=g.playerIds,{mode,target}=g.settings;
+  if(mode==='target_high'&&ids.some(i=>t[i]>=target))return bestOf(ids,t,'high');
+  if(mode==='target_low'&&ids.some(i=>t[i]>=target))return bestOf(ids,t,'low');
+  if(mode==='elimination'){const alive=ids.filter(i=>t[i]<target);
+    if(alive.length===1)return alive; if(alive.length===0)return bestOf(ids,t,'low');}
+  if(mode.startsWith('rounds')&&g.rounds.length>=target)return bestOf(ids,t,dirOf(mode));
+  return null}
+function ruleText(s){const T=s.target;return{
+  target_high:`Wie als eerste <b>${T}</b> punten haalt → hoogste score wint`,
+  target_low:`Spel stopt zodra iemand <b>${T}</b> punten bereikt → laagste score wint`,
+  elimination:`Wie <b>${T}</b> strafpunten bereikt ligt eruit → laatste speler wint`,
+  rounds_high:`<b>${T}</b> rondes → hoogste score wint`,
+  rounds_low:`<b>${T}</b> rondes → laagste score wint`}[s.mode]}
+function ranking(g){const t=totals(g),out=isOutFn(g,t),d=dirOf(g.settings.mode);
+  return [...g.playerIds].sort((a,b)=>(out(a)-out(b))||(d==='high'?t[b]-t[a]:t[a]-t[b]))}
+function dealerOf(g){const t=totals(g),out=isOutFn(g,t),n=g.playerIds.length;
+  for(let k=0;k<n;k++){const id=g.playerIds[(g.rounds.length+k)%n];if(!out(id))return id}return null}
+function inputIds(g){if(ui.editIdx!=null)return g.playerIds;const t=totals(g),out=isOutFn(g,t);return g.playerIds.filter(id=>!out(id))}
+
+/* ================= Navigation ================= */
+// One extra history entry so the phone's back button navigates inside the app.
+function ensureEntry(){if(!history.state||history.state.root)history.pushState({app:1},'')}
+function go(v){view=v;if(v!=='home')ensureEntry();render();window.scrollTo(0,0)}
+function parentOf(){
+  if(view==='home')return null;
+  if(view==='new'&&ui.newStep==='setup')return['new','type'];
+  if(view==='board')return[ui.boardFrom||'home'];
+  return['home']}
+function goBack(){const p=parentOf();if(!p)return;if(p[1])ui.newStep=p[1];if(view==='board')ui.editIdx=null;view=p[0];render();window.scrollTo(0,0)}
+window.addEventListener('popstate',()=>{
+  if($('modal').classList.contains('show')){closeModal();history.pushState({app:1},'');return}
+  if(view==='home')return;
+  goBack();if(view!=='home')history.pushState({app:1},'')});
+
+function render(){
+  renderBar();
+  $('app').innerHTML=({home:renderHome,new:renderNew,board:renderBoard,players:renderPlayers,history:renderHistory,stats:renderStats})[view]();
+  if(view==='board'){const w=$('sw');if(w)w.scrollTop=ui.editIdx!=null?w.scrollTop:w.scrollHeight;updateInputs()}
+}
+function renderBar(){
+  let left=view==='home'?'':`<button class="abtn" onclick="goBack()" aria-label="Terug">‹</button>`;
+  let title='',right='';
+  if(view==='home')title='<span style="padding-left:4px">♠ Kaart<span style="color:#e74c3c">♥</span>score</span>';
+  if(view==='new')title=ui.newStep==='type'?'Nieuw spel':`${GAMES[ui.newType].label}<small>Nieuw spel instellen</small>`;
+  if(view==='players')title='Spelers';
+  if(view==='history')title='Spellengeschiedenis';
+  if(view==='stats')title='Statistieken';
+  if(view==='board'){const g=curGame();
+    if(g){title=`${esc(gtitle(g))}<small>${g.name?GAMES[g.type].label+' · ':''}Ronde ${g.rounds.length+(g.status==='finished'?0:1)}</small>`;
+      if(g.status==='active')right=`<button class="abtn stop" onclick="stopMenu('${g.id}')">■ Stop</button>`;
+      if(g.status==='paused')right=`<button class="abtn go" onclick="resumeGame('${g.id}')">▶ Hervat</button>`;
+      if(g.status==='finished')right=`<button class="abtn" onclick="goHome()" aria-label="Home">⌂</button>`;
+    }else title='Scorebord'}
+  if(view!=='home'&&view!=='board')right=`<button class="abtn" onclick="goHome()" aria-label="Home">⌂</button>`;
+  $('appbar').innerHTML=`${left}<div class="ttl">${title}</div>${right}`}
+function goHome(){ui.editIdx=null;view='home';render();window.scrollTo(0,0)}
+
+/* ================= Home ================= */
+let deferredInstall=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;if(view==='home')render()});
+const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent);
+function renderHome(){
+  const a=active();
+  const paused=S.games.filter(g=>g.status==='paused').sort((x,y)=>y.updatedAt-x.updatedAt);
+  const fin=S.games.filter(g=>g.status==='finished').length;
+  let h=`<div class="hero"><div class="suits">♠<span class="r">♥</span>♣<span class="r">♦</span></div><h1>Kaartscore</h1>
+    <p>${new Date().toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'})}</p></div>`;
+  if(a){const r=a.rounds.length;
+    h+=`<button class="resume" onclick="openGame('${a.id}','home')"><span class="ic">${gicon(a.type)}</span><div><b>${esc(gtitle(a))}</b>
+      <span>Bezig · ronde ${r+1} · ${a.playerIds.length} spelers</span></div><span class="go">Verder ▶</span></button>`}
+  paused.slice(0,2).forEach(g=>{h+=`<button class="resume paused" onclick="resumeGame('${g.id}','home')"><span class="ic">${gicon(g.type)}</span><div><b>${esc(gtitle(g))}</b>
+      <span>Gepauzeerd · ${g.rounds.length} rondes · ${new Date(g.updatedAt).toLocaleDateString('nl-NL',{day:'numeric',month:'short'})}</span></div><span class="go">Hervat ▶</span></button>`});
+  h+=`<div class="tiles">
+    <button class="tile main" onclick="newGame()"><span class="ti">🃏</span><div><b>Nieuw spel</b><br><small>Kies een kaartspel en spelers</small></div></button>
+    <button class="tile" onclick="go('players')"><span class="ti">👥</span><b>Spelers</b><small>${S.players.length} speler${S.players.length===1?'':'s'}</small></button>
+    <button class="tile" onclick="go('history')"><span class="ti">🕘</span><b>Geschiedenis</b><small>${S.games.length} spel${S.games.length===1?'':'len'}${paused.length?` · ${paused.length} open`:''}</small></button>
+    <button class="tile" onclick="go('stats')" style="grid-column:1/-1;min-height:90px;flex-direction:row;gap:14px"><span class="ti">📊</span><div style="text-align:left"><b>Statistieken</b><br><small>${fin} afgeronde spellen</small></div></button>
+  </div><div class="homefoot">`;
+  if(!isStandalone()){
+    if(deferredInstall)h+=`<button class="btn install wide" onclick="installApp()">📲 Installeer als app op je telefoon</button>`;
+    else if(isIOS())h+=`<div class="card" style="font-size:.85rem">📲 <b>Installeren op iPhone:</b> tik in Safari op <b>Deel</b> <span style="font-size:1.1em">⎋</span> en kies <b>"Zet op beginscherm"</b>.</div>`;
+  }
+  h+=`<div class="row"><button class="btn" onclick="exportData()">⬇ Back-up maken</button><button class="btn" onclick="$('imp').click()">⬆ Terugzetten</button></div>
+    <button class="btn reset wide" onclick="resetApp()">⟲ App resetten</button></div>`;
+  return h}
+async function installApp(){if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;render()}
+
+/* ================= Players ================= */
+function addPlayer(inputId,select){
+  const el=$(inputId),name=el.value.trim();
+  if(!name)return toast('Vul een naam in');
+  if(S.players.some(p=>p.name.toLowerCase()===name.toLowerCase()))return toast(`"${name}" bestaat al`);
+  const p={id:uid(),name,createdAt:Date.now()};S.players.push(p);save();
+  if(select)ui.selected.push(p.id);
+  render();$(inputId)?.focus();toast(`${name} toegevoegd`)}
+function renamePlayer(id){const p=player(id);
+  modal({title:'Naam wijzigen',input:p.name,ok:'Opslaan',onOk:v=>{
+    v=(v||'').trim();if(!v)return;
+    if(S.players.some(x=>x.id!==id&&x.name.toLowerCase()===v.toLowerCase()))return toast('Die naam bestaat al');
+    p.name=v;save();render()}})}
+function deletePlayer(id){const p=player(id);
+  modal({title:`${esc(p.name)} verwijderen?`,text:'De speler verdwijnt uit de spelerslijst. Gespeelde spellen blijven bewaard in de geschiedenis.',ok:'Verwijderen',danger:true,onOk:()=>{
+    S.players=S.players.filter(x=>x.id!==id);ui.selected=ui.selected.filter(x=>x!==id);save();render();toast(`${p.name} verwijderd`)}})}
+function renderPlayers(){
+  const st=computeStats('all');
+  let h=`<section class="card"><h2>Speler toevoegen</h2>
+  <div class="addrow"><input id="np" placeholder="Naam…" enterkeyhint="done" autocapitalize="words" onkeydown="if(event.key==='Enter')addPlayer('np')"><button class="btn primary" onclick="addPlayer('np')">＋</button></div></section>
+  <section class="card"><h2>Spelerslijst <small>(${S.players.length})</small></h2>`;
+  if(!S.players.length)h+=`<div class="empty">Nog geen spelers. Voeg hierboven iemand toe.</div>`;
+  else{h+=`<ul class="plist" style="margin:0">`;
+    [...S.players].sort((a,b)=>a.name.localeCompare(b.name)).forEach(p=>{const s=st.find(x=>x.id===p.id)||{played:0,wins:0};
+      h+=`<li><span class="av" style="background:${color(p.id)}">${esc(p.name[0].toUpperCase())}</span><b>${esc(p.name)}
+      <div class="mini">${s.played} gespeeld · ${s.wins} gewonnen</div></b>
+      <button class="ib" aria-label="Naam wijzigen" onclick="renamePlayer('${p.id}')">✏️</button>
+      <button class="ib" aria-label="Verwijderen" onclick="deletePlayer('${p.id}')">🗑️</button></li>`});
+    h+=`</ul>`}
+  return h+`</section>`}
+
+/* ================= New game ================= */
+function newGame(){ui.newStep='type';go('new')}
+function pickType(t){ui.newType=t;ui.settings={mode:GAMES[t].mode,target:GAMES[t].target};ui.newStep='setup';
+  history.pushState({app:1},'');render();window.scrollTo(0,0)}
+function toggleSel(id){const i=ui.selected.indexOf(id);if(i>=0)ui.selected.splice(i,1);else ui.selected.push(id);render()}
+function moveSel(i,d){const a=ui.selected,j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];render()}
+function renderNew(){
+  if(ui.newStep==='type'){
+    let h=`<p style="color:#d4efe0;margin:4px 2px 12px">Welk kaartspel gaan jullie spelen?</p><div class="glist">`;
+    for(const [k,d] of Object.entries(GAMES))
+      h+=`<button class="gitem" onclick="pickType('${k}')"><span class="gi">${gicon(k)}</span><div><b>${d.label}</b><small>${d.sub?`(${d.sub}) · `:''}${d.short}</small></div><span class="chev">›</span></button>`;
+    const a=active();
+    if(a)h+=`<p class="mini" style="color:#d4efe0;margin-top:12px">ℹ️ Het lopende spel "${esc(gtitle(a))}" wordt automatisch gepauzeerd als je een nieuw spel start.</p>`;
+    return h+`</div>`}
+  const def=GAMES[ui.newType];const st=ui.settings||(ui.settings={mode:def.mode,target:def.target});
+  let h=`<section class="card"><div class="row" style="flex-wrap:nowrap"><span style="font-size:2rem">${gicon(ui.newType)}</span>
+    <div style="flex:1"><b style="font-size:1.1rem">${glabel(ui.newType)}</b><div class="mini">${def.hint}</div></div></div>
+  <div class="rule">📏 ${ruleText(st)}</div>
+  <details ${ui.showSettings?'open':''} ontoggle="ui.showSettings=this.open"><summary>Spelregels aanpassen</summary>
+    <label class="f">Einde van het spel</label><select onchange="ui.settings.mode=this.value;render()">${Object.entries(MODES).map(([k,v])=>`<option value="${k}" ${k===st.mode?'selected':''}>${v}</option>`).join('')}</select>
+    <label class="f">${st.mode.startsWith('rounds')?'Aantal rondes':st.mode==='target_high'?'Doelscore':'Grens (punten)'}</label>
+    <input type="number" inputmode="numeric" min="1" value="${st.target}" onchange="ui.settings.target=Math.max(1,parseInt(this.value)||1);render()">
+  </details></section>
+  <section class="card"><h2>Naam <small>(optioneel)</small></h2>
+   <input placeholder="bijv. Kerstavond bij oma" value="${esc(ui.newName)}" oninput="ui.newName=this.value" maxlength="60" enterkeyhint="done"></section>
+  <section class="card"><h2>Spelers <small>— tik in de volgorde van het scorebord</small></h2>
+   <div class="addrow"><input id="np2" placeholder="Nieuwe speler…" autocapitalize="words" enterkeyhint="done" onkeydown="if(event.key==='Enter')addPlayer('np2',true)"><button class="btn" onclick="addPlayer('np2',true)">＋</button></div>`;
+  if(!S.players.length)h+=`<div class="empty">Nog geen spelers — voeg ze hierboven toe.</div>`;
+  else{h+=`<div class="chips">`;
+    S.players.forEach(p=>{const i=ui.selected.indexOf(p.id);
+      h+=`<button class="chip ${i>=0?'sel':''}" onclick="toggleSel('${p.id}')">${i>=0?`<span class="n">${i+1}</span>`:'＋'} ${esc(p.name)}</button>`});
+    h+=`</div>`}
+  if(ui.selected.length){
+    h+=`<h3 style="margin-top:16px">Volgorde op het scorebord</h3><ol class="order">`;
+    ui.selected.forEach((id,i)=>{h+=`<li><span class="n">${i+1}</span><b>${esc(player(id)?.name)}${i===0?' <span class="mini">deelt eerst 🃏</span>':''}</b>
+      <button class="ib" onclick="moveSel(${i},-1)" ${i===0?'disabled':''} aria-label="Omhoog">↑</button>
+      <button class="ib" onclick="moveSel(${i},1)" ${i===ui.selected.length-1?'disabled':''} aria-label="Omlaag">↓</button>
+      <button class="ib" onclick="toggleSel('${id}')" aria-label="Weghalen">✕</button></li>`});
+    h+=`</ol>`}
+  h+=`</section><div class="stickybottom"><button class="btn primary big" onclick="startGame()" ${ui.selected.length<2?'disabled':''}>${ui.selected.length<2?'Kies minstens 2 spelers':`▶ Start met ${ui.selected.length} spelers`}</button></div>`;
+  return h}
+function startGame(){
+  if(ui.selected.length<2)return toast('Kies minstens 2 spelers');
+  const a=active();if(a)pauseGame(a.id,true);
+  const g={id:uid(),type:ui.newType,name:ui.newName.trim(),settings:{...ui.settings},
+    playerIds:[...ui.selected],playerNames:Object.fromEntries(ui.selected.map(id=>[id,player(id).name])),
+    rounds:[],status:'active',createdAt:Date.now(),updatedAt:Date.now(),finishedAt:null,winners:[],playMs:0,resumedAt:Date.now()};
+  S.games.push(g);S.activeId=g.id;save();
+  ui.newName='';ui.selected=[];ui.newStep='type';ui.showSettings=false;
+  openGame(g.id,'home');toast(a?'Vorig spel gepauzeerd — nieuw spel gestart!':'Spel gestart — veel plezier!')}
+function rematch(id){const g=gameById(id);
+  ui.newType=g.type;ui.settings={...g.settings};ui.selected=g.playerIds.filter(p=>player(p));ui.newName='';ui.newStep='setup';
+  go('new');toast('Zelfde spel en spelers gekozen — druk op Start')}
+
+/* ================= Board ================= */
+function renderBoard(){
+  const g=curGame();
+  if(!g)return `<section class="card empty"><div style="font-size:3rem">🃏</div><p>Er is geen spel geopend.</p><button class="btn primary" onclick="newGame()">Nieuw spel</button></section>`;
+  const t=totals(g),ids=g.playerIds,out=isOutFn(g,t),def=GAMES[g.type],{mode,target}=g.settings;
+  const dir=dirOf(mode);const alive=ids.filter(i=>!out(i));
+  const leaders=g.rounds.length?bestOf(alive.length?alive:ids,t,dir):[];
+  const rank=ranking(g);const isActive=g.status==='active';const dealer=isActive?dealerOf(g):null;
+  const badge={active:'<span class="badge b-active">● Bezig</span>',paused:'<span class="badge b-paused">⏸ Gepauzeerd</span>',finished:'<span class="badge b-finished">✓ Afgerond</span>'}[g.status];
+  let h=`<div class="binfo">${badge}<span>⏱ <b id="playtime">${fmtDur(playMs(g))}</b></span>${dealer?`<span>🃏 <b>${esc(pname(g,dealer))}</b> deelt</span>`:''}<span>${ruleText(g.settings).replace(/<\/?b>/g,'')}</span></div>`;
+  if(g.status==='finished'){const w=g.winners.map(id=>esc(pname(g,id)));
+    h+=`<div class="winner"><div style="font-size:2.4rem">🏆</div><div class="t">${w.length?(w.length>1?w.join(' & ')+' winnen samen!':w[0]+' heeft gewonnen!'):'Spel beëindigd'}</div>
+      <div style="font-size:.88rem">${g.rounds.length} rondes · speelduur ${fmtDur(playMs(g))}</div><div class="mini" style="color:#3b2a05">Opgeslagen in de geschiedenis.</div></div>`}
+  if(g.status==='paused')h+=`<div class="pausedbox"><b>⏸ Dit spel is gepauzeerd</b><div class="mini">De stand is opgeslagen.</div>
+    <button class="btn primary wide" style="margin-top:10px" onclick="resumeGame('${g.id}')">▶ Verder spelen</button></div>`;
+  // scoreboard: names + totals sticky on top, rounds below
+  h+=`<div class="scorewrap ${isActive?'':'full'}" id="sw"><table><thead><tr class="names"><th>#</th>`;
+  ids.forEach((id,i)=>{const crown=g.status==='finished'&&g.winners.includes(id);
+    h+=`<th class="${out(id)?'out':''} ${leaders.includes(id)&&g.status!=='finished'?'lead':''}"><span class="num">${i+1}</span>${crown?'👑 ':''}${esc(pname(g,id))}${id===dealer?' 🃏':''}</th>`});
+  h+=`</tr><tr class="tot"><td>Totaal</td>`;
+  ids.forEach(id=>{const pos=rank.indexOf(id)+1;let bar='';
+    if(!mode.startsWith('rounds')){const pct=Math.max(0,Math.min(100,t[id]/target*100));bar=`<div class="bar ${dir==='low'?'low':''}"><i style="width:${pct}%"></i></div>`}
+    h+=`<td class="${t[id]<0?'neg':''}">${t[id]}<small>${out(id)?'uit':pos+'e'}${!out(id)&&!mode.startsWith('rounds')?` · ${mode==='target_high'?'nog':'marge'} ${Math.max(0,target-t[id])}`:''}</small>${bar}</td>`});
+  h+=`</tr></thead><tbody>`;
+  if(!g.rounds.length)h+=`<tr><td colspan="${ids.length+1}" class="empty" style="position:static;text-align:center">Nog geen rondes${isActive?' — vul hieronder de eerste ronde in':''}.</td></tr>`;
+  const run={};ids.forEach(id=>run[id]=0);
+  g.rounds.forEach((r,ri)=>{
+    h+=`<tr class="${isActive?'click':''} ${ui.editIdx===ri&&isActive?'editing':''}" ${isActive?`onclick="editRound(${ri})"`:''}><td>${ri+1}${isActive?' ✏️':''}</td>`;
+    ids.forEach(id=>{const v=r.scores[id]||0;run[id]+=v;h+=`<td class="${v<0?'neg':''}">${v>0&&dir==='high'?'+':''}${v}<span class="rt">${run[id]}</span></td>`});
+    h+=`</tr>`});
+  h+=`</tbody></table></div>`;
+  // entry with keypad
+  if(isActive){
+    const editing=ui.editIdx!=null;const inIds=inputIds(g);
+    if(!inIds.includes(ui.sel))ui.sel=inIds[0];
+    h+=`<div class="entry"><h3><span>${editing?`✏️ Ronde ${ui.editIdx+1} wijzigen`:`Ronde ${g.rounds.length+1}`} <small>${mode==='elimination'||def.moon?'strafpunten':''}</small></span>
+      ${editing?`<button class="btn" style="min-height:34px;padding:4px 10px" onclick="cancelEdit()">Annuleer</button>`:''}</h3><div class="plist2">`;
+    ids.forEach((id,i)=>{const dis=!inIds.includes(id);
+      h+=`<button class="prow" id="pr_${id}" onclick="selPlayer('${id}')" ${dis?'disabled':''}><span class="pn">${i+1}. ${esc(pname(g,id))}${id===dealer?' 🃏':''}<small>${dis?'ligt eruit':'totaal '+t[id]}</small></span><span class="pv" id="pv_${id}"></span></button>`});
+    h+=`</div>`;
+    if(def.moon)h+=`<div class="quick">🌙 Maan geschoten: ${ids.map(id=>`<button class="btn" onclick="shootMoon('${id}')">${esc(pname(g,id))}</button>`).join('')}</div><div id="sumchk" class="sum"></div>`;
+    if(def.quick)h+=`<div class="quick">Snel: ${def.quick.map(q=>`<button class="btn" onclick="quickAdd(${q})">+${q}</button>`).join('')}</div>`;
+    h+=`<div class="keypad">${['7','8','9','4','5','6','1','2','3'].map(k=>`<button class="key" onclick="key('${k}')">${k}</button>`).join('')}
+      <button class="key fn" onclick="key('±')" aria-label="Plus/min">±</button><button class="key" onclick="key('0')">0</button><button class="key fn" onclick="key('⌫')" aria-label="Wissen">⌫</button></div>
+      <div class="kact"><button class="btn" onclick="nextPlayer()">Volgende ›</button><button class="btn primary" onclick="submitRound()">${editing?'💾 Opslaan':'✓ Ronde toevoegen'}</button></div>`;
+    if(editing)h+=`<button class="btn ghost-danger wide" style="margin-top:8px" onclick="deleteRound(${ui.editIdx})">🗑 Deze ronde verwijderen</button>`;
+    else if(g.rounds.length)h+=`<button class="btn wide" style="margin-top:8px" onclick="undoLast('${g.id}')">↶ Laatste ronde ongedaan maken</button>`;
+    h+=`</div>`}
+  if(g.status==='finished')h+=`<div class="row"><button class="btn primary" onclick="rematch('${g.id}')">🔁 Nog een keer</button><button class="btn" onclick="reopenGame('${g.id}')">✏️ Corrigeren</button></div>
+    <button class="btn wide" style="margin-top:8px" onclick="goHome()">⌂ Naar start</button>`;
+  return h}
+
+function updateInputs(){const g=curGame();if(!g||g.status!=='active')return;
+  g.playerIds.forEach(id=>{const el=$('pv_'+id);if(!el)return;const v=ui.draft[id];
+    el.textContent=v&&v!=='-'?v:(v==='-'?'-':'0');el.classList.toggle('empty',!v);
+    $('pr_'+id).classList.toggle('sel',id===ui.sel)});
+  updateSum()}
+function selPlayer(id){ui.sel=id;updateInputs()}
+function key(k){const g=curGame();if(!g||g.status!=='active'||!ui.sel)return;let v=String(ui.draft[ui.sel]??'');
+  if(k==='⌫')v=v.slice(0,-1);
+  else if(k==='±')v=v.startsWith('-')?v.slice(1):'-'+v;
+  else{if(v.replace('-','').length>=5)return;if(v==='0')v='';if(v==='-0')v='-';v+=k}
+  ui.draft[ui.sel]=v;if(navigator.vibrate)navigator.vibrate(8);updateInputs()}
+function nextPlayer(d=1){const g=curGame();const ids=inputIds(g);const i=ids.indexOf(ui.sel);ui.sel=ids[(i+d+ids.length)%ids.length];updateInputs()}
+function shootMoon(id){const g=curGame();g.playerIds.forEach(p=>{ui.draft[p]=p===id?'0':String(GAMES[g.type].roundSum)});updateInputs();toast(`🌙 ${pname(g,id)} schoot de maan!`)}
+function quickAdd(n){if(!ui.sel)return;ui.draft[ui.sel]=String((parseInt(ui.draft[ui.sel])||0)+n);updateInputs()}
+function updateSum(){const el=$('sumchk');if(!el)return;const g=curGame();if(!g)return;
+  const s=g.playerIds.reduce((a,id)=>a+(parseInt(ui.draft[id])||0),0);const need=GAMES[g.type].roundSum;
+  const moon=g.playerIds.every(id=>{const v=parseInt(ui.draft[id])||0;return v===0||v===need})&&s===need*(g.playerIds.length-1);
+  el.className='sum '+(s===need||moon?'ok':'warn');
+  el.textContent=s===need?`✓ Totaal deze ronde: ${s}`:moon?'✓ Maan geschoten':`Totaal deze ronde: ${s} (normaal ${need})`}
+function parseDraft(g){const sc={};let any=false;
+  for(const id of g.playerIds){const v=String(ui.draft[id]??'').trim();
+    if(v===''||v==='-'){sc[id]=0;continue}
+    if(!/^-?\d+$/.test(v)){toast(`Ongeldige score bij ${pname(g,id)}`);return null}
+    sc[id]=parseInt(v,10);any=true}
+  if(!any){toast('Vul minstens één score in');return null}return sc}
+function submitRound(){
+  const g=curGame();if(!g||g.status!=='active')return;
+  const sc=parseDraft(g);if(!sc)return;
+  if(ui.editIdx!=null){g.rounds[ui.editIdx].scores=sc;ui.editIdx=null;toast('Ronde aangepast')}
+  else{g.rounds.push({scores:sc,at:Date.now()});toast(`Ronde ${g.rounds.length} opgeslagen`)}
+  ui.draft={};ui.sel=null;g.updatedAt=Date.now();
+  const w=evaluate(g);if(w)finishGame(g,w);
+  save();render();if(g.status==='finished')window.scrollTo(0,0)}
+function editRound(i){const g=curGame();ui.editIdx=i;ui.draft={};
+  g.playerIds.forEach(id=>ui.draft[id]=String(g.rounds[i].scores[id]??0));ui.sel=g.playerIds[0];render();
+  document.querySelector('.entry')?.scrollIntoView({behavior:'smooth',block:'start'})}
+function cancelEdit(){ui.editIdx=null;ui.draft={};render()}
+function deleteRound(i){const g=curGame();
+  modal({title:`Ronde ${i+1} verwijderen?`,text:'De scores van deze ronde worden verwijderd.',ok:'Verwijderen',danger:true,onOk:()=>{
+    g.rounds.splice(i,1);ui.editIdx=null;ui.draft={};g.updatedAt=Date.now();save();render();toast('Ronde verwijderd')}})}
+function undoLast(id){const g=gameById(id);
+  modal({title:'Laatste ronde ongedaan maken?',text:`Ronde ${g.rounds.length} wordt verwijderd.`,ok:'Ongedaan maken',onOk:()=>{
+    g.rounds.pop();ui.editIdx=null;ui.draft={};g.updatedAt=Date.now();save();render();toast('Laatste ronde verwijderd')}})}
+function finishGame(g,winners){
+  g.status='finished';g.winners=winners;g.finishedAt=Date.now();flush(g);
+  if(S.activeId===g.id)S.activeId=null;ui.editIdx=null;ui.draft={};
+  if(navigator.vibrate)navigator.vibrate([60,40,120]);confetti()}
+function stopMenu(id){const g=gameById(id);
+  modal({title:'Spel stoppen',text:`Wat wil je doen met "${esc(gtitle(g))}"?`,buttons:[
+    {label:'⏸ Pauzeren<div class="mini">Stand bewaren en later verder spelen</div>',cls:'primary',fn:()=>{pauseGame(id);goHome()}},
+    {label:'🏁 Spel beëindigen<div class="mini">Winnaar bepalen op de huidige stand</div>',fn:()=>endGame(id)},
+  ]})}
+function endGame(id){const g=gameById(id);
+  if(!g.rounds.length)return modal({title:'Spel beëindigen?',text:'Er zijn nog geen rondes gespeeld. Wil je dit spel verwijderen?',ok:'Verwijderen',danger:true,onOk:()=>{removeGame(id);goHome()}});
+  const t=totals(g),out=isOutFn(g,t),alive=g.playerIds.filter(i=>!out(i));
+  const w=bestOf(alive.length?alive:g.playerIds,t,dirOf(g.settings.mode));
+  modal({title:'Spel nu beëindigen?',text:`De winnaar wordt bepaald op de huidige stand: <b>${w.map(i=>esc(pname(g,i))).join(' & ')}</b>.`,ok:'Beëindigen',onOk:()=>{
+    finishGame(g,w);g.endedEarly=true;g.updatedAt=Date.now();save();render();window.scrollTo(0,0)}})}
+function pauseGame(id,silent){const g=gameById(id);if(!g)return;
+  g.status='paused';flush(g);g.updatedAt=Date.now();if(S.activeId===id)S.activeId=null;save();
+  if(!silent){ui.editIdx=null;toast('⏸ Spel gepauzeerd en opgeslagen')}}
+function resumeGame(id,from){const a=active();if(a&&a.id!==id)pauseGame(a.id,true);
+  const g=gameById(id);g.status='active';g.resumedAt=Date.now();g.updatedAt=Date.now();S.activeId=id;save();
+  openGame(id,from||ui.boardFrom||'home');toast(a&&a.id!==id?'Ander spel gepauzeerd — dit spel hervat':'▶ Spel hervat')}
+function reopenGame(id){const a=active();if(a&&a.id!==id)pauseGame(a.id,true);
+  const g=gameById(id);g.status='active';g.winners=[];g.finishedAt=null;g.endedEarly=false;g.resumedAt=Date.now();S.activeId=id;save();
+  ui.draft={};render();toast('Spel heropend — tik op een ronde om te corrigeren')}
+function openGame(id,from){ui.boardId=id;ui.boardFrom=from||'home';ui.draft={};ui.sel=null;ui.editIdx=null;go('board')}
+function removeGame(id){S.games=S.games.filter(g=>g.id!==id);if(S.activeId===id)S.activeId=null;if(ui.boardId===id)ui.boardId=null;save()}
+function deleteGame(id){const g=gameById(id);
+  modal({title:'Spel verwijderen?',text:`"${esc(gtitle(g))}" van ${fmtDate(g.createdAt)} wordt uit de geschiedenis en statistieken verwijderd.`,ok:'Verwijderen',danger:true,onOk:()=>{removeGame(id);render();toast('Spel verwijderd')}})}
+
+/* ================= History ================= */
+function renderHistory(){
+  let list=[...S.games];
+  if(ui.histType!=='all')list=list.filter(g=>g.type===ui.histType);
+  if(ui.histStatus!=='all')list=list.filter(g=>ui.histStatus==='finished'?g.status==='finished':g.status!=='finished');
+  list.sort((a,b)=>(b.status==='active')-(a.status==='active')||b.createdAt-a.createdAt);
+  let h=`<div class="filters"><select onchange="ui.histType=this.value;render()"><option value="all">Alle spellen</option>${Object.keys(GAMES).map(k=>`<option value="${k}" ${ui.histType===k?'selected':''}>${GAMES[k].label}</option>`).join('')}</select>
+  <select onchange="ui.histStatus=this.value;render()"><option value="all">Alle statussen</option><option value="finished" ${ui.histStatus==='finished'?'selected':''}>Afgerond</option><option value="open" ${ui.histStatus==='open'?'selected':''}>Niet afgerond</option></select></div>
+  <section class="card" style="padding:10px">`;
+  if(!list.length)h+=`<div class="empty">Nog geen spellen${S.games.length?' met deze filters':''}.</div>`;
+  list.forEach(g=>{const t=totals(g);const rk=ranking(g);
+    const badge={active:'<span class="badge b-active">● Bezig</span>',paused:'<span class="badge b-paused">⏸ Niet afgerond</span>',finished:'<span class="badge b-finished">✓ Afgerond</span>'}[g.status];
+    h+=`<div class="hitem"><div class="ic">${gicon(g.type)}</div><div class="body">
+      <div class="ttl2">${esc(gtitle(g))} ${badge}</div>
+      <div class="meta">📅 ${fmtDate(g.createdAt)}${g.finishedAt?` → ${new Date(g.finishedAt).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}`:''}<br>
+      ${g.name?GAMES[g.type].label+' · ':''}${g.rounds.length} rondes · ⏱ ${fmtDur(playMs(g))}${g.endedEarly?' · vroegtijdig gestopt':''}</div>
+      <div class="pl">${rk.map(id=>`${g.winners.includes(id)?'🏆 ':''}<b>${esc(pname(g,id))}</b> ${t[id]}`).join(' · ')}</div>
+      <div class="btns">${g.status==='finished'?`<button class="btn" onclick="openGame('${g.id}','history')">Bekijken</button>`:
+        g.status==='active'?`<button class="btn primary" onclick="openGame('${g.id}','history')">Verder ▶</button>`:`<button class="btn primary" onclick="resumeGame('${g.id}','history')">▶ Hervatten</button>`}
+      <button class="btn ghost-danger" onclick="deleteGame('${g.id}')">Verwijder</button></div></div></div>`});
+  return h+`</section>`}
+
+/* ================= Stats ================= */
+function computeStats(type){
+  const m={};
+  S.players.forEach(p=>m[p.id]={id:p.id,name:p.name,deleted:false,played:0,finished:0,wins:0,rounds:0,finals:[],byType:{},roundBest:null});
+  S.games.filter(g=>type==='all'||g.type===type).forEach(g=>{const t=totals(g);
+    g.playerIds.forEach(id=>{if(!m[id])m[id]={id,name:g.playerNames[id],deleted:true,played:0,finished:0,wins:0,rounds:0,finals:[],byType:{},roundBest:null};
+      const s=m[id];s.played++;s.rounds+=g.rounds.length;s.byType[g.type]=(s.byType[g.type]||0)+1;
+      g.rounds.forEach(r=>{const v=r.scores[id]||0;if(s.roundBest===null||v>s.roundBest)s.roundBest=v});
+      if(g.status==='finished'){s.finished++;s.finals.push(t[id]);if(g.winners.includes(id))s.wins++}})});
+  return Object.values(m)}
+function renderStats(){
+  const T=ui.statsType;const games=S.games.filter(g=>T==='all'||g.type===T);
+  const st=computeStats(T).filter(s=>s.played>0||!s.deleted).sort((a,b)=>b.wins-a.wins||(b.wins/(b.finished||1))-(a.wins/(a.finished||1))||b.played-a.played);
+  const fin=games.filter(g=>g.status==='finished');
+  const totalMs=games.reduce((a,g)=>a+playMs(g),0);
+  const typeCount={};S.games.forEach(g=>typeCount[g.type]=(typeCount[g.type]||0)+1);
+  const fav=Object.entries(typeCount).sort((a,b)=>b[1]-a[1])[0];
+  let h=`<div class="filters"><select onchange="ui.statsType=this.value;render()"><option value="all">Alle kaartspellen</option>${Object.keys(GAMES).map(k=>`<option value="${k}" ${T===k?'selected':''}>${glabel(k)}</option>`).join('')}</select></div>
+   <section class="card"><div class="kpis"><div class="kpi"><b>${games.length}</b><span>spellen</span></div>
+   <div class="kpi"><b>${fin.length}</b><span>afgerond</span></div>
+   <div class="kpi"><b>${games.reduce((a,g)=>a+g.rounds.length,0)}</b><span>rondes</span></div>
+   <div class="kpi"><b>${fmtDur(totalMs)}</b><span>speeltijd</span></div>
+   ${T==='all'&&fav?`<div class="kpi" style="grid-column:1/-1"><b>${gicon(fav[0])} ${GAMES[fav[0]].label}</b><span>meest gespeeld (${fav[1]}×)</span></div>`:''}</div>`;
+  if(!st.some(s=>s.played))return h+`<div class="empty">Nog geen gegevens. Speel een spel om statistieken te zien.</div></section>`;
+  h+=`<h2>Ranglijst</h2><div class="tw"><table class="stbl"><thead><tr><th>Speler</th><th>Gesp.</th><th>🏆</th><th>Winst</th>${T!=='all'?'<th>Gem.</th><th>Top</th>':'<th>Rondes</th>'}</tr></thead><tbody>`;
+  st.forEach((s,i)=>{const pct=s.finished?Math.round(s.wins/s.finished*100):0;
+    const avg=s.finals.length?Math.round(s.finals.reduce((a,b)=>a+b,0)/s.finals.length):'–';
+    h+=`<tr><td>${i<3&&s.wins?['🥇','🥈','🥉'][i]+' ':''}${esc(s.name)}${s.deleted?' <span class="mini">(weg)</span>':''}</td><td>${s.played}</td><td><b>${s.wins}</b></td>
+     <td>${s.finished?pct+'%':'–'}<div class="bar"><i style="width:${pct}%"></i></div></td>
+     ${T!=='all'?`<td>${avg}</td><td>${s.roundBest??'–'}</td>`:`<td>${s.rounds}</td>`}</tr>`});
+  h+=`</tbody></table></div><p class="hint">Winst = gewonnen ÷ afgeronde spellen.${T==='all'?' Kies een kaartspel voor gemiddelde eindscore (Gem.) en hoogste rondescore (Top).':''}</p></section>`;
+  if(T==='all'){h+=`<section class="card"><h2>🏅 Kampioen per kaartspel</h2><div class="kpis">`;
+    Object.keys(GAMES).forEach(k=>{const s=computeStats(k).filter(x=>x.wins).sort((a,b)=>b.wins-a.wins);
+      h+=`<div class="kpi"><span>${gicon(k)} ${GAMES[k].label}</span><b style="font-size:1rem">${s.length?esc(s[0].name)+` <span class="mini">(${s[0].wins}×)</span>`:'–'}</b></div>`});
+    h+=`</div></section>`}
+  return h}
+
+/* ================= Data ================= */
+function exportData(){const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`kaartscore-backup-${new Date().toISOString().slice(0,10)}.json`;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Back-up gedownload')}
+function importData(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.players)||!Array.isArray(d.games))throw 0;
+    modal({title:'Back-up terugzetten?',text:`Dit vervangt alle huidige gegevens door de back-up (${d.players.length} spelers, ${d.games.length} spellen).`,ok:'Terugzetten',danger:true,onOk:()=>{
+      S=d;save();ui.boardId=null;ui.selected=[];goHome();toast('Back-up teruggezet')}})}
+    catch(e){toast('Dit is geen geldig back-upbestand')}inp.value=''};r.readAsText(f)}
+function resetApp(){
+  modal({title:'⚠️ App resetten?',text:'Alle spelers, spellen, geschiedenis en statistieken worden <b>definitief gewist</b>. Tip: maak eerst een back-up.',ok:'Alles wissen',danger:true,onOk:()=>{
+    try{localStorage.removeItem(LS)}catch(e){}S=fresh();
+    ui={...ui,newStep:'type',newType:'duizenden',newName:'',selected:[],settings:null,draft:{},sel:null,editIdx:null,boardId:null};
+    goHome();toast('App is gereset')}})}
+
+/* ================= UI helpers ================= */
+function modal({title,text='',ok='OK',danger=false,input=null,onOk,buttons}){
+  const d=$('modal');
+  let body=`<h3>${title}</h3>${text?`<p>${text}</p>`:''}${input!==null?`<input id="minp" style="margin-top:12px" value="${esc(input)}" enterkeyhint="done">`:''}`;
+  if(buttons)body+=`<div class="mlist">${buttons.map((b,i)=>`<button class="btn ${b.cls||''}" data-i="${i}">${b.label}</button>`).join('')}<button class="btn" data-c="1" style="text-align:center">Annuleren</button></div>`;
+  else body+=`<div class="mbtns"><button class="btn" data-c="1">Annuleren</button><button class="btn ${danger?'danger':'primary'}" id="mok">${ok}</button></div>`;
+  d.innerHTML=`<div class="mbox" role="dialog">${body}</div>`;d.classList.add('show');
+  d.querySelectorAll('[data-c]').forEach(b=>b.onclick=closeModal);
+  if(buttons)d.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{closeModal();buttons[+b.dataset.i].fn()});
+  else{const okf=()=>{const v=input!==null?$('minp').value:null;closeModal();onOk&&onOk(v)};$('mok').onclick=okf;
+    if(input!==null){const i=$('minp');i.focus();i.select();i.onkeydown=e=>{if(e.key==='Enter')okf()}}}}
+function closeModal(){$('modal').classList.remove('show')}
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2400)}
+function confetti(){const s=['♠','♥','♦','♣','🏆','⭐'];for(let i=0;i<45;i++){const e=document.createElement('div');e.className='confetti';
+  e.textContent=s[i%s.length];e.style.left=Math.random()*100+'vw';e.style.color=i%2?'#e74c3c':'#f5d76e';
+  e.style.animationDuration=(2+Math.random()*2.5)+'s';e.style.animationDelay=Math.random()*.6+'s';document.body.appendChild(e);setTimeout(()=>e.remove(),5500)}}
+
+// Physical keyboard support on the scoreboard (desktop / tablet with keyboard)
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){closeModal();return}
+  if(view!=='board'||$('modal').classList.contains('show'))return;
+  if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName))return;
+  const g=curGame();if(!g||g.status!=='active')return;
+  if(/^[0-9]$/.test(e.key))key(e.key);
+  else if(e.key==='Backspace')key('⌫');
+  else if(e.key==='-'||e.key==='+')key('±');
+  else if(e.key==='Enter'){e.preventDefault();submitRound()}
+  else if(e.key==='Tab'||e.key==='ArrowDown'){e.preventDefault();nextPlayer(e.shiftKey?-1:1)}
+  else if(e.key==='ArrowUp'){e.preventDefault();nextPlayer(-1)}
+  else return;
+  e.preventDefault()});
+
+/* ================= Timers & lifecycle ================= */
+setInterval(()=>{const g=curGame();const el=$('playtime');if(el&&g)el.textContent=fmtDur(playMs(g))},1000);
+window.addEventListener('pagehide',()=>{const a=active();if(a){flush(a);save()}});
+document.addEventListener('visibilitychange',()=>{const a=active();if(!a)return;
+  if(document.hidden){flush(a);save()}else if(!a.resumedAt){a.resumedAt=Date.now();save()}});
+window.addEventListener('pageshow',()=>{const a=active();if(a&&!a.resumedAt){a.resumedAt=Date.now();save()}});
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+(function init(){
+  history.replaceState({root:1},'');
+  const a=active();
+  if(a){if(!a.resumedAt)a.resumedAt=Date.now();save();ui.boardId=a.id;ui.boardFrom='home';view='board';history.pushState({app:1},'')}
+  else if(S.activeId){S.activeId=null;save()}
+  render()})();
+</script>
+</body>
+</html>
